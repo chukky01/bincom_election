@@ -1,0 +1,40 @@
+<!-- results/templates/results/lga_summary.html -->
+{% extends 'results/base.html' %}
+{% block title %}LGA Summary{% endblock %}
+
+{% block content %}
+<h3>Question 2: Summed Result by LGA</h3>
+
+<div class="card p-4">
+    <!-- choosing an LGA reloads the page-->
+    <form method="get" class="row g-3 align items-end">
+        <div class="col-md-6">
+            <label class="form-label">Local Government Area</label>
+            <select name="lga" class="form-select" onchange="this.form.submit()">
+                <option value="">-- Select LGA--</option>
+                {% for lga in lgas %}
+                    <option value="{{ lga.uniqueid }}" {% if selected_lga.uniqueid == lga.unique %}selected{% endif %}>
+                        {{ lga.lga_name }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+    </form>
+
+    {% if selected_lga %}
+        <h5 class="mt-4">Results for {{ selected_lga.lga_name}}</h5>
+        {% if results %}
+            <table class="table table-striped">
+                <thead><tr><th>Party</th><th>Total Score</th></tr></thead>
+                <tbody>
+                {% for r in results %}
+                    <tr><td>{{ r.party_abbreviation }}</td><td>{{ r.total }}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p class="text-muted">No results found for this LGA yet.</p>
+        {% endif %}
+    {% endif %}
+</div>
+{% endblock %}

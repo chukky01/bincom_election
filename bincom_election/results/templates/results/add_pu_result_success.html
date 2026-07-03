@@ -1,0 +1,10 @@
+
+<!-- results/templates/results/add_pu_result_success.html -->
+{% extends 'results/base.html' %}
+{% block title %}Success{% endblock %}
+{% block content %}
+<div class="alert alert-success mt-4">
+    Results saved successfully for all parties.
+</div>
+<a href="{% url 'add_pu_result_page' %}" class="btn btn-secondary">Add another</a>
+{% endblock %}

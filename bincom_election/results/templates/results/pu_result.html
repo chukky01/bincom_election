@@ -1,0 +1,128 @@
+<!-- results/templates/results/pu_result.html -->
+{% extends 'results/base.html' %}
+{% block title %}Polling Unit Result{% enblock %}
+
+{% block content %}
+<h3>Question 1: Polling Unit Result</h3>
+
+<div class="card p-4">
+    <div class="row g-3">
+        <!-- Dropdown 1: LGA -->
+        <div class="col-md-4">
+            <label class="form-label">Local Government Area</label>
+            <select id="lga-select" class="form-select">
+                <option value="">--Select LGA --</option>
+                {% for lga in lgas %}
+                    <option value="{{ lga.uniqueid }}">{{ lga.lga_name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <!-- Dropdown 2: Ward -->
+        <div class="col-md-4">
+            <label class="form-label">Ward</label>
+            <select id="ward-select" class="form-select" disabled>
+                <option value="">-- Select Ward --</option>
+            </select>
+        </div>
+
+        <!-- Dropdown 3: Polling Unit-->
+        <div class="col-md-4">
+            <label class="form-label">Ward</label>
+            <select id="pu-select" class="form-select" disabled>
+                <option value="">-- Select Ward --</option>
+            </select>
+        </div>
+
+    <!-- Results table-->
+    <table class="table table-striped mt-4 d-none" id="results-table">
+        <thead>
+        <tr><th>Party</th><th>Total Score</th></tr>
+        </thead>
+        <tbody id="results-body"></tbody>
+    </table>
+    <p id="no-results-msg" class="text-muted mt-3 d-none">No results entered for this polling unit yet</p>
+</div>
+
+<script>
+// references to each dropdown and the results area
+const lgaSelect = document.getElementById('lga-select');
+const wardSelect = document.getElementById('ward-select');
+const puSelect = document.getElementById('pu-select');
+const resultsTable = document.getElementById('results-table');
+const resultsBody = document.getElementById('results-body');
+const noResultsMsg = document.getElementById('no-results-msg');
+
+function resetSelect(selectEl, placeholder){
+    select.innerHTML = '<option value="">${placeholder}</option>';
+    selectEl.disabled = true;
+}
+
+//fetch and fill wards when LGA changes
+lgaSelect.addEventListener('change', async () =>){
+    resetSelect(wardSelect, '-- Select Ward --');
+    resetSelect(puSelect, '-- Select Polling Unit --');
+    resultsTable.classList.add('d-none');
+    noResultsMsg.classList.add('d-none');
+
+    if (!lgaSelect.value) return; //nothing selected, stop here
+
+    const response = await fetch('/results/ajax/wards/${lgaSelect.value}/');
+    const wards = await response.json();
+
+    //add one <option> per ward returned
+    wards.forEach(w => {
+        const opt = document.createElement('option');
+        opt.value = w.uniqueid;
+        opt.textContent = w.name;
+        wardSelect.appendChild(opt);
+    });
+    wardSelect.disabled = false
+});
+
+//fetch polling units when the ward changes
+wardSelect.addEventListener('change', async () => {
+    resetSelect(puSelect, '--Select Polling Unit --');
+    resultsTable.classList.add('d-none');
+    noResultsMsg.classList.add('d-none');
+
+    if(!wardSelect.value) return;
+
+    const response = await fetch('/results/ajax/polling-units/${wardSelect.value}/');
+    const pus = await response.json();
+
+    pus.forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p.uniqueid;
+        opt.textContent = p.name;
+        puSelect.appendChild(opt);
+    });
+    puSelect.disabled = false;
+});
+
+//fetch and display results when polling unit changes
+puSelect.addEventListener('change', async () => {
+    resultsBody.innerHTML = '';
+    resultsTable.classList.add('d-none');
+    noResultsMsg.classList.add('d-none');
+
+    if (!puSelect.value) return;
+
+    const response = await fetch('/results/ajax/results/${puSelect.value}/');
+    const results = await response.json();
+
+    if (results.length === 0){
+        noResults.Msg.classList.remove('d-none');
+        return;
+    }
+
+    //Build one table row per party
+    results.forEach(r => {
+        const row = document.createElement('tr');
+        row.innerHTML = '<td>${r.party_abbreviation}</td><td>${r.total}</td>';
+        resultsBody.appendChild(row);
+    });
+    resultsTable.classList.remove('d-none');
+});
+</script>
+{% endblock %}

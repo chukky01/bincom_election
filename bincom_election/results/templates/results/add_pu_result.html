@@ -1,0 +1,112 @@
+<!-- results/templates/results/add_pu_result.html -->
+{% extends 'results/base.html' %}
+{% block title %}Add Polling Unit Result{% endblock %}
+
+{% block content %}
+<h3>Question 3: Store Results for a New Polling Unit</h3>
+
+<div class="card p-4">
+    <div class="row g-3">
+        <div class="col-md-4">
+            <label class="form-label">LGA</label>
+            <select id="lga-select" class="form-select">
+                <option value="">-- Select LGA --</option>
+                {% for lga in lgas %}
+                    <option value="{{ lga.uniqueid }}">{{ lga.lga_name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Ward</label>
+            <select id="ward-select" class="form-select" disabled>
+                <option value="">-- Select Ward --</option>
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Polling Unit</label>
+            <select id="pu-select" class="form-select" disabled>
+                <option value="">-- Select Polling Unit --</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- becomes usable once a Polling Unit is chosen above -->
+    <form method="post" class="mt-4" id="result-form">
+        {% csrf_token %}
+
+        <!-- carries the chosen PU id to the server -->
+        <input type="hidden" name="polling_unit" id="polling_unit_input">
+
+        <div class="mb-3">
+            <label class="form-label">Your name (who is entering this result)</label>
+            <input type="text" name="entered_by" class="form-control" required>
+        </div>
+
+        <div class="row g-3">
+            {% for party in parties %}
+            <div class="col-md-4">
+                <label class="form-label">{{ party }} score</label>
+                <input type="number" min="0" name="score_{{ party }}" class="form-control" required>
+            </div>
+            {% endfor %}
+        </div>
+
+        <button type="submit" class="btn btn-primary mt-4" id="submit-btn" disabled>
+            Save Results
+        </button>
+    </form>
+</div>
+
+<script>
+const lgaSelect = document.getElementById('lga-select');
+const wardSelect = document.getElementById('ward-select');
+const puSelect = document.getElementById('pu-select');
+const puInput = document.getElementById('polling_unit_input');
+const submitBtn = document.getElementById('submit-btn');
+
+function resetSelect(selectEl, placeholder) {
+    selectEl.innerHTML = `<option value="">${placeholder}</option>`;
+    selectEl.disabled = true;
+}
+
+lgaSelect.addEventListener('change', async () => {
+    resetSelect(wardSelect, '-- Select Ward --');
+    resetSelect(puSelect, '-- Select Polling Unit --');
+    submitBtn.disabled = true;
+    if (!lgaSelect.value) return;
+
+    const res = await fetch(`/results/ajax/wards/${lgaSelect.value}/`);
+    const wards = await res.json();
+    wards.forEach(w => {
+        const opt = document.createElement('option');
+        opt.value = w.uniqueid;
+        opt.textContent = w.name;
+        wardSelect.appendChild(opt);
+    });
+    wardSelect.disabled = false;
+});
+
+wardSelect.addEventListener('change', async () => {
+    resetSelect(puSelect, '-- Select Polling Unit --');
+    submitBtn.disabled = true;
+    if (!wardSelect.value) return;
+
+    const res = await fetch(`/results/ajax/polling-units/${wardSelect.value}/`);
+    const pus = await res.json();
+    pus.forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p.uniqueid;
+        opt.textContent = p.name;
+        puSelect.appendChild(opt);
+    });
+    puSelect.disabled = false;
+});
+
+// Once a specific Polling Unit is chosen, copy its id into the hidden form field
+// enable the Save button
+puSelect.addEventListener('change', () => {
+    puInput.value = puSelect.value;
+    submitBtn.disabled = !puSelect.value;
+});
+</script>
+{% endblock %}
